@@ -78,6 +78,7 @@ html {
 
 #mainMenu {
     background: #b4b4b4;
+    padding-bottom: clamp(0px, 50vh, 120px);
 }
 
 #menuTitle {
