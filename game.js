@@ -793,12 +793,12 @@ shareBtn.addEventListener('click', async () => {
         });
 
 const YOUTUBE_API_KEY = 'AIzaSyCmZ_TSCj8WEVXG_8EL2H551725mo5sg4Q';
-const UPLOADS_PLAYLIST_ID = 'PLFlXV5P9am8E';
+const UPLOADS_PLAYLIST_ID = 'PLdEGvo3y1oE8';
 
 const dailyFrameContainer = document.getElementById('dailyFrameContainer'); 
 const dailyIframe = document.getElementById('dailyIframe');
 const closeDailyBtn = document.getElementById('closeDailyBtn');
-const challengeList = document.getElementById('challengeList');
+const videoStatus = document.getElementById('videoStatus');
 
 let isLoaded = false;
 
@@ -809,66 +809,53 @@ dailyBtn.addEventListener('click', async (e) => {
     logEvent('dailyBtn', { status: 'clicked' });
 
   if (dailyIframe.src === 'about:blank') {
-        dailyIframe.src = `https://www.youtube-nocookie.com/embed/videoseries?si=CM1MLUfklZ2_XAKK&amp;list=PLFlXV5P9am8E`;
+        await fetchLatestChallenge();
       }
 
   if (!isLoaded) {
-    await fetchLatestChallenges();
+    await fetchLatestChallenge();
   }
 });
 
-async function fetchLatestChallenges() {
+async function fetchLatestChallenge() {
   try {
-    const url = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${UPLOADS_PLAYLIST_ID}&maxResults=10&key=${YOUTUBE_API_KEY}`;
+    const url = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${UPLOADS_PLAYLIST_ID}&maxResults=50&key=${YOUTUBE_API_KEY}`;
     const response = await fetch(url);
     const data = await response.json();
 
     if (!data.items || data.items.length === 0) {
-      challengeList.innerHTML = 'No videos found';
+      videoStatus.innerText = 'No videos found';
       return;
     }
 
-    challengeList.innerHTML = ''; 
+    const now = new Date();
 
-    data.items.filter(item => {
-      const title = item.snippet.title;
-      const isPrivateOrDeleted = title === 'Private video' || title === 'Deleted video' || !item.snippet.resourceId?.videoId;
-      const isScheduled = new Date(item.snippet.publishedAt) > new Date();
+    const validVideos = data.items
+      .filter(item => {
+        const title = item.snippet.title;
+        const isPrivateOrDeleted = title === 'Private video' || title === 'Deleted video' || !item.snippet.resourceId?.videoId;
+        const isScheduled = new Date(item.snippet.publishedAt) > now;
 
-      return !isPrivateOrDeleted && !isScheduled;
-    })
-    .forEach((item, index) => {
-      const videoId = item.snippet.resourceId.videoId;
-      const rawTitle = item.snippet.title;
+        return !isPrivateOrDeleted && !isScheduled;
+      })
+      .sort((a, b) => new Date(b.snippet.publishedAt) - new Date(a.snippet.publishedAt));
 
-      const cleanTitle = rawTitle
-    .replace(/#\w+/g, '') 
-    .replace(/\s+/g, ' ') 
-    .replace('Challenge No.', '')
-    .trim();
+    if (validVideos.length === 0) {
+      videoStatus.innerText = 'No videos available';
+      return;
+    }
 
-      if (index === 0) {
-        dailyIframe.src = `https://www.youtube-nocookie.com/embed/${videoId}`;
-      }
+    const mostRecentVideo = validVideos[0];
+    const videoId = mostRecentVideo.snippet.resourceId.videoId;
 
-      const challBtn = document.createElement('button');
-      challBtn.className = `challenge-card ${index === 0 ? 'active' : ''}`;
-      challBtn.innerText = cleanTitle;
-      challBtn.id = 'challBtn';
-      
-      challBtn.onclick = () => {
-        dailyIframe.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1`;
-        document.querySelectorAll('.challenge-card').forEach(b => b.classList.remove('active'));
-        challBtn.classList.add('active');
-      };
+    dailyIframe.src = `https://www.youtube-nocookie.com/embed/${videoId}`;
+    videoStatus.innerText = '';
+    isLoaded = true;
+    
 
-      challengeList.appendChild(challBtn);
-    });
-
-    isLoaded = true; 
   } catch (error) {
-    console.error('Errore durante il recupero dei video:', error);
-    challengeList.innerHTML = 'Error loading videos';
+    console.error('Errore durante il recupero del video:', error);
+    videoStatus.innerText = 'Error loading video';
   }
 }
 
@@ -876,6 +863,7 @@ if (closeDailyBtn) {
   closeDailyBtn.addEventListener('click', () => {
     dailyFrameContainer.classList.add('hidden');
     dailyIframe.src = 'about:blank'; 
+    videoStatus.innerText = 'Loading video...';
   });
 }        
 
