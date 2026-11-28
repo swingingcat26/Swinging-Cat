@@ -1577,10 +1577,10 @@ function showBalloon() {
 
     if (isMobile) {
                 balloon.style.left = "50%";
-                balloon.style.bottom = "190px";
+                balloon.style.bottom = "220px";
                 arrow.style.position = "relative";
-                arrow.style.bottom = "36%";
-                arrow.style.left = "-50%";
+                arrow.style.bottom = "85%";
+                arrow.style.left = "0%";
                 arrow.style.transform = "rotate(0deg)";
                 balloon.style.transformOrigin = "none";
                 balloon.style.transform = "translateX(-50%)";
@@ -1606,7 +1606,10 @@ function showBalloon() {
     }, 2000);
 }
 
-document.getElementById("legendary-container").addEventListener('click', showBalloon);
+document.getElementById("legendary-container").addEventListener('click', () => {
+    showBalloon();
+    logEvent('catface', { status: 'clicked' });
+});
 
 document.addEventListener("DOMContentLoaded", () => {
     const wrapper = document.getElementById("legendary-container");
@@ -1619,10 +1622,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
      if (isMobile) {
                 balloon.style.left = "50%";
-                balloon.style.bottom = "190px";
+                balloon.style.bottom = "220px";
                 arrow.style.position = "relative";
-                arrow.style.bottom = "36%";
-                arrow.style.left = "-50%";
+                arrow.style.bottom = "85%";
+                arrow.style.left = "0%";
                 arrow.style.transform = "rotate(0deg)";
                 balloon.style.transformOrigin = "none";
                 balloon.style.transform = "translateX(-50%)";

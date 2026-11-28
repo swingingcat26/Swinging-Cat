@@ -77,7 +77,7 @@ html {
 }
 
 #mainMenu {
-    background: radial-gradient(circle at center, #1e40af 0%, #0f172a 100%);
+    background: #b4b4b4;
 }
 
 #menuTitle {
@@ -589,6 +589,7 @@ button, #divInstall {
   padding: 50px;
   bottom: 20px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   cursor: pointer;
@@ -596,35 +597,26 @@ button, #divInstall {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* 1. Generatore dei RAGGI LUMINOSI (Sunburst) */
 .sunburst {
-  position: absolute;
-  width: 80%;
-  height: 80%;
-  border-radius: 50%;
-  
-  /* Crea le strisce alternate d'aria bianca brillante e trasparenza */
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg 15deg,
-    rgba(255, 255, 255, 1) 15deg 45deg,
-    transparent 45deg 75deg,
-    rgba(255, 255, 255, 0.65) 75deg 85deg,
-    transparent 85deg 120deg,
-    rgba(255, 255, 255, 0.75) 120deg 140deg,
-    transparent 140deg 180deg,
-    rgba(255, 255, 255, 0.65) 180deg 195deg,
-    transparent 195deg 230deg,
-    rgba(255, 255, 255, 0.85) 230deg 260deg,
-    transparent 260deg 300deg,
-    rgba(255, 255, 255, 0.75) 300deg 320deg,
-    transparent 320deg 360deg
-  );
+position: absolute;
+width: 160px;
+height: 160px;
+top: 35px;
+left: 45px;
+border-radius: 50%;
+background-color: #000064;
+z-index: 0;
+}
 
-
-  /* Applica la sfocatura per rendere i raggi morbidi come nell'immagine */
-  filter: blur(12px);
-  z-index: 0;
+.circle {
+position: absolute;
+width:180px;
+height: 180px;
+top: 25px;
+left: 35px;
+border-radius: 50%;
+background-color: #6e6e6e;
+z-index: -1;
 }
 
 /* 2. La faccia del gatto */
@@ -739,4 +731,52 @@ button, #divInstall {
     width: 70px; /* Larghezza coerente con la corda fragile */
     height: 400px;
     pointer-events: none;
+}
+
+.floor {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 60px;
+    background-color: #aa4b00;
+}
+
+
+.wool {
+    position: absolute;
+    width: 100px;
+    height: 100px;
+    bottom: 24px;
+    left: 5%;
+    filter: sepia(100%) saturate(450%) hue-rotate(-50deg) brightness(0.8) contrast(1.8);
+    z-index: 1000;
+}
+
+.wool2 {
+    position: absolute;
+    width: 100px;
+    height: 100px;
+    bottom: 24px;
+    left: 27%;
+    transform: scaleX(-1);
+    filter: saturate(100%) hue-rotate(40deg) brightness(0.8) contrast(1.5);
+    z-index: 1000;
+}
+
+.wool3 {
+    position: absolute;
+    width: 100px;
+    height: 100px;
+    bottom: 24px;
+    left: 75%;
+    filter: saturate(100%) hue-rotate(-50deg) brightness(0.85) contrast(1.5);
+    z-index: 1000;
+}
+
+.scratches {
+    position: absolute;
+    height: 100px;
+    bottom: 8%;
+    left: 53%;
 }
