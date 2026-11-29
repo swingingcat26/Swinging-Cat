@@ -77,7 +77,21 @@ html {
 }
 
 #mainMenu {
-    background: #b4b4b4;
+    /* 1. Colore di sfondo monocolore (sta sotto l'immagine) */
+    background-color: #1a1a1a; 
+    
+    /* 2. Immagine di sfondo */
+    background-image: url(assets/door.png);
+    background-repeat: no-repeat;
+    
+    /* 3. Ridimensionamento dell'immagine */
+    /* Opzioni: contain (intera senza tagli), cover (copre tutto), oppure valori esatti es. 300px auto o 50% */
+    background-size: contain cover; 
+    
+    /* 4. Posizionamento dell'immagine (asse X, asse Y) */
+    /* Esempio: centrata orizzontalmente, spostata di 20px dall'alto (puoi usare px, %, left, right, bottom) */
+    background-position: center -14px; 
+
     padding-bottom: clamp(0px, 50vh, 120px);
 }
 
@@ -121,22 +135,22 @@ button, #divInstall {
 }
 
 #mainMenu button:not(#buttonGame2) {
-    background: rgb(60, 140, 240);
-    color: white;
+    background: #f2ecce;
+    color: #4a2511;
     border: 1px solid rgba(255, 255, 255, 0.2);
     margin-top: 12px;
 }
 
 #divInstall {
     background: rgba(255, 255, 255, 0.1);
-    color: white;
+    color: #4a2511;
     border: 1px solid rgba(255, 255, 255, 0.2);
     backdrop-filter: blur(8px);
     margin-top: 12px;
 }
 
 #mainMenu button:not(#buttonGame2):hover {
-    background: rgba(75, 155, 255, 0.2);
+    background: #e4e0be;
     transform: translateY(-2px);
 }
 
@@ -588,7 +602,7 @@ button, #divInstall {
   width: auto;  /* Regola in base alla dimensione desiderata */
   height: auto;
   padding: 50px;
-  bottom: 20px;
+  bottom: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -598,39 +612,14 @@ button, #divInstall {
   -webkit-tap-highlight-color: transparent;
 }
 
-.sunburst {
-position: absolute;
-width: 160px;
-height: 160px;
-top: 35px;
-left: 45px;
-border-radius: 50%;
-background-color: #000064;
-z-index: 0;
-}
-
-.circle {
-position: absolute;
-width:180px;
-height: 180px;
-top: 25px;
-left: 35px;
-border-radius: 50%;
-background-color: #6e6e6e;
-z-index: -1;
-}
-
 /* 2. La faccia del gatto */
 .cat-face {
   position: relative;
   z-index: 3; /* Sta sopra ai raggi */
-  width: 150px;
+  width: 160px;
   height: auto;
   display: block;
   transition: transform 0.1s ease;
-  
-  /* Leggera ombra/glow attorno alla testa per amalgamare il cutout */
-  filter: drop-shadow(0 0 2px rgb(255, 255, 255, 0.6)) drop-shadow(0 0 6px rgb(255, 255, 255, 0.35)) drop-shadow(0 0 8px rgb(255, 255, 255, 0.1));
 }
 
 .cat-face:active {
@@ -773,11 +762,4 @@ z-index: -1;
     left: 75%;
     filter: saturate(100%) hue-rotate(-50deg) brightness(0.85) contrast(1.5);
     z-index: 1000;
-}
-
-.scratches {
-    position: absolute;
-    height: 100px;
-    bottom: 8%;
-    left: 53%;
 }
