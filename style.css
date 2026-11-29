@@ -86,11 +86,11 @@ html {
     
     /* 3. Ridimensionamento dell'immagine */
     /* Opzioni: contain (intera senza tagli), cover (copre tutto), oppure valori esatti es. 300px auto o 50% */
-    background-size: contain cover; 
+    background-size: contain; 
     
     /* 4. Posizionamento dell'immagine (asse X, asse Y) */
     /* Esempio: centrata orizzontalmente, spostata di 20px dall'alto (puoi usare px, %, left, right, bottom) */
-    background-position: center -14px; 
+    background-position: center 40px; 
 
     padding-bottom: clamp(0px, 50vh, 120px);
 }
