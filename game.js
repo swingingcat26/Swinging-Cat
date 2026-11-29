@@ -1567,7 +1567,7 @@ function showBalloon() {
                 balloon.style.left = "50%";
                 balloon.style.bottom = "220px";
                 arrow.style.position = "relative";
-                arrow.style.bottom = "85%";
+                arrow.style.bottom = "80%";
                 arrow.style.left = "0%";
                 arrow.style.transform = "rotate(0deg)";
                 balloon.style.transformOrigin = "none";
@@ -1612,7 +1612,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 balloon.style.left = "50%";
                 balloon.style.bottom = "220px";
                 arrow.style.position = "relative";
-                arrow.style.bottom = "85%";
+                arrow.style.bottom = "80%";
                 arrow.style.left = "0%";
                 arrow.style.transform = "rotate(0deg)";
                 balloon.style.transformOrigin = "none";
