@@ -81,7 +81,7 @@ html {
     background-color: #1a1a1a; 
     
     /* 2. Immagine di sfondo */
-    background-image: url(assets/door.png);
+    background-image: url(assets/door.webp);
     background-repeat: no-repeat;
     
     /* 3. Ridimensionamento dell'immagine */
@@ -90,7 +90,7 @@ html {
     
     /* 4. Posizionamento dell'immagine (asse X, asse Y) */
     /* Esempio: centrata orizzontalmente, spostata di 20px dall'alto (puoi usare px, %, left, right, bottom) */
-    background-position: center 40px; 
+    background-position: center bottom; 
 
     padding-bottom: clamp(0px, 50vh, 120px);
 }
@@ -762,4 +762,11 @@ button, #divInstall {
     left: 75%;
     filter: saturate(100%) hue-rotate(-50deg) brightness(0.85) contrast(1.5);
     z-index: 1000;
+}
+
+.scratches {
+    position: absolute;
+    height: 100px;
+    bottom: 8%;
+    left: 53%;
 }
