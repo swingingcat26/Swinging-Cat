@@ -78,7 +78,7 @@ html {
 
 #mainMenu {
     /* 1. Colore di sfondo monocolore (sta sotto l'immagine) */
-    background-color: #1a1a1a; 
+    background-color: #26201d; 
     
     /* 2. Immagine di sfondo */
     background-image: url(assets/door.webp);
@@ -729,7 +729,7 @@ button, #divInstall {
     left: 0;
     width: 100%;
     height: 60px;
-    background-color: #aa4b00;
+    background-color: #8b4513;
 }
 
 
