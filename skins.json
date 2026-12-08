@@ -1,0 +1,64 @@
+{
+"flying": {
+  "head": [],
+  "body": [],
+  "tail": []
+},
+"attached": {
+  "head": [
+    { "id": "h1", "name": "Copper Head", "src": "assets/parts/head_0.webp", "prob": 0.5, "filter": "sepia(100%) saturate(420%) hue-rotate(-25deg) brightness(0.82) contrast(1.45)" },
+    { "id": "h2", "name": "Emerald Head", "src": "assets/parts/head_0.webp", "prob": 0.25, "filter": "sepia(100%) saturate(450%) hue-rotate(85deg) brightness(0.85) contrast(1.4)" },
+    { "id": "h3", "name": "Gold Head", "src": "assets/parts/head_0.webp", "prob": 0.2, "filter": "sepia(100%) saturate(380%) hue-rotate(8deg) brightness(1.05) contrast(1.25)" },
+    { "id": "h4", "name": "Blind Head", "src": "assets/parts/head_2.webp", "prob": 0.125, "filter": "none" },
+    { "id": "h5", "name": "Sick Head", "src": "assets/parts/head_1.webp", "prob": 0.1, "filter": "none" },
+    { "id": "h6", "name": "Unicorn Head", "src": "assets/parts/head_3.webp", "prob": 0.08, "filter": "none" }
+  ],
+  "body": [
+    { "id": "b1", "name": "Copper Body", "src": "assets/parts/body_0.webp", "prob": 0.5, "filter": "sepia(100%) saturate(420%) hue-rotate(-25deg) brightness(0.82) contrast(1.45)" },
+    { "id": "b2", "name": "Emerald Body", "src": "assets/parts/body_0.webp", "prob": 0.25, "filter": "sepia(100%) saturate(450%) hue-rotate(85deg) brightness(0.85) contrast(1.4)" },
+    { "id": "b3", "name": "Gold Body", "src": "assets/parts/body_0.webp", "prob": 0.2, "filter": "sepia(100%) saturate(380%) hue-rotate(8deg) brightness(1.05) contrast(1.25)" },
+    { "id": "b4", "name": "Car Body", "src": "assets/parts/body_1.webp", "prob": 0.125, "filter": "none" },
+    { "id": "b5", "name": "Fish Tank Body", "src": "assets/parts/body_2.webp", "prob": 0.1, "filter": "none" },
+    { "id": "b6", "name": "Caped Body", "src": "assets/parts/body_3.webp", "prob": 0.08, "filter": "none" }
+  ],
+  "tail": [
+    { "id": "t1", "name": "Copper Tail", "src": "assets/parts/tail_0.webp", "prob": 0.5, "filter": "sepia(100%) saturate(420%) hue-rotate(-25deg) brightness(0.82) contrast(1.45)" },
+    { "id": "t2", "name": "Emerald Tail", "src": "assets/parts/tail_0.webp", "prob": 0.25, "filter": "sepia(100%) saturate(450%) hue-rotate(85deg) brightness(0.85) contrast(1.4)" },
+    { "id": "t3", "name": "Gold Tail", "src": "assets/parts/tail_0.webp", "prob": 0.2, "filter": "sepia(100%) saturate(380%) hue-rotate(8deg) brightness(1.05) contrast(1.25)" },
+    { "id": "t4", "name": "Spiked Tail", "src": "assets/parts/tail_2.webp", "prob": 0.125, "filter": "none" },
+    { "id": "t5", "name": "Wool Tail", "src": "assets/parts/tail_3.webp", "prob": 0.1, "filter": "none" },
+    { "id": "t6", "name": "Blazing Tail", "src": "assets/parts/tail_1.webp", "prob": 0.08, "filter": "none" }
+  ]
+  },
+  "falling": {
+  "head": [],
+  "body": [],
+  "tail": []
+  },
+  "slipping": {
+  "head": [
+    { "id": "h1", "name": "Copper Head", "src": "assets/parts/head_0.webp", "prob": 0.5, "filter": "sepia(100%) saturate(420%) hue-rotate(-25deg) brightness(0.82) contrast(1.45)" },
+    { "id": "h2", "name": "Emerald Head", "src": "assets/parts/head_0.webp", "prob": 0.25, "filter": "sepia(100%) saturate(450%) hue-rotate(85deg) brightness(0.85) contrast(1.4)" },
+    { "id": "h3", "name": "Gold Head", "src": "assets/parts/head_0.webp", "prob": 0.2, "filter": "sepia(100%) saturate(380%) hue-rotate(8deg) brightness(1.05) contrast(1.25)" },
+    { "id": "h4", "name": "Blind Head", "src": "assets/parts/head_2.webp", "prob": 0.125, "filter": "none" },
+    { "id": "h5", "name": "Sick Head", "src": "assets/parts/head_1.webp", "prob": 0.1, "filter": "none" },
+    { "id": "h6", "name": "Unicorn Head", "src": "assets/parts/head_3.webp", "prob": 0.08, "filter": "none" }
+  ],
+  "body": [
+    { "id": "b1", "name": "Copper Body", "src": "assets/parts/body_0.webp", "prob": 0.5, "filter": "sepia(100%) saturate(420%) hue-rotate(-25deg) brightness(0.82) contrast(1.45)" },
+    { "id": "b2", "name": "Emerald Body", "src": "assets/parts/body_0.webp", "prob": 0.25, "filter": "sepia(100%) saturate(450%) hue-rotate(85deg) brightness(0.85) contrast(1.4)" },
+    { "id": "b3", "name": "Gold Body", "src": "assets/parts/body_0.webp", "prob": 0.2, "filter": "sepia(100%) saturate(380%) hue-rotate(8deg) brightness(1.05) contrast(1.25)" },
+    { "id": "b4", "name": "Car Body", "src": "assets/parts/body_1.webp", "prob": 0.125, "filter": "none" },
+    { "id": "b5", "name": "Fish Tank Body", "src": "assets/parts/body_2.webp", "prob": 0.1, "filter": "none" },
+    { "id": "b6", "name": "Caped Body", "src": "assets/parts/body_3.webp", "prob": 0.08, "filter": "none" }
+  ],
+  "tail": [
+    { "id": "t1", "name": "Copper Tail", "src": "assets/parts/tail_0.webp", "prob": 0.5, "filter": "sepia(100%) saturate(420%) hue-rotate(-25deg) brightness(0.82) contrast(1.45)" },
+    { "id": "t2", "name": "Emerald Tail", "src": "assets/parts/tail_0.webp", "prob": 0.25, "filter": "sepia(100%) saturate(450%) hue-rotate(85deg) brightness(0.85) contrast(1.4)" },
+    { "id": "t3", "name": "Gold Tail", "src": "assets/parts/tail_0.webp", "prob": 0.2, "filter": "sepia(100%) saturate(380%) hue-rotate(8deg) brightness(1.05) contrast(1.25)" },
+    { "id": "t4", "name": "Spiked Tail", "src": "assets/parts/tail_2.webp", "prob": 0.125, "filter": "none" },
+    { "id": "t5", "name": "Wool Tail", "src": "assets/parts/tail_3.webp", "prob": 0.1, "filter": "none" },
+    { "id": "t6", "name": "Blazing Tail", "src": "assets/parts/tail_1.webp", "prob": 0.08, "filter": "none" }
+  ]
+  }
+}

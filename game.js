@@ -3,6 +3,30 @@ import { getAuth, onAuthStateChanged, signOut, deleteUser } from "https://www.gs
 import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, deleteDoc, serverTimestamp, deleteField } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 import { initMultiplayer, deleteRoom, leaveRoomCleanup } from './multiplayer.js';
 import { logEvent } from "./firebase-init.js";
+import {
+    initSkins,
+    getEquippedSkin,
+    saveEquippedSkin,
+    getOrCreateComboTarget,
+    getUnlockedCombos,
+    getComboRarityInfo,
+    drawComposedCat,
+    renderComboPreviewCanvas,
+    isDefaultSkin,
+    resetToDefaultSkin,
+    getSkinParts,
+    getPartById,
+    DEFAULT_SKIN,
+    canClaimComboTarget,
+    claimComboTarget,
+    getCumulativeSkinScore,
+    addCumulativeSkinScore,
+    unlockFullSkin,
+    getUnlockedFullSkins
+} from './skins.js';
+
+let equippedSkin = getEquippedSkin();
+initSkins('./skins.json');
 
 const auth = getAuth();
 const authPopup = document.getElementById('authPopup');
@@ -281,6 +305,8 @@ setupAudioLoop();
 
 let isMusicPlaying = true;
 let hasPlayedBefore = localStorage.getItem('hasPlayedBefore') === 'true';
+let isFirstGameRun = !hasPlayedBefore;
+let unlockedComboForGameOver = null;
 
 // ====== LOGICA CORE DEL GIOCO ======
 let gameState = 'NOT_STARTED'; // NOT_STARTED, PLAYING, PAUSED, GAME_OVER
@@ -391,6 +417,9 @@ buttonGame2.addEventListener('click', () => {
     h = window.innerHeight;
     canvas.width = w;
     canvas.height = h;
+
+    isFirstGameRun = !hasPlayedBefore;
+unlockedComboForGameOver = null;
 
     if (!hasPlayedBefore) {
         showTutorialPanel = true;
@@ -792,81 +821,6 @@ shareBtn.addEventListener('click', async () => {
             }
         });
 
-const YOUTUBE_API_KEY = 'AIzaSyCmZ_TSCj8WEVXG_8EL2H551725mo5sg4Q';
-const UPLOADS_PLAYLIST_ID = 'PLdEGvo3y1oE8';
-
-const dailyFrameContainer = document.getElementById('dailyFrameContainer'); 
-const dailyIframe = document.getElementById('dailyIframe');
-const closeDailyBtn = document.getElementById('closeDailyBtn');
-const videoStatus = document.getElementById('videoStatus');
-
-let isLoaded = false;
-
-dailyBtn.addEventListener('click', async (e) => {
-  e.preventDefault();
-  dailyFrameContainer.classList.remove('hidden');
-
-    logEvent('dailyBtn', { status: 'clicked' });
-
-  if (dailyIframe.src === 'about:blank') {
-        await fetchLatestChallenge();
-      }
-
-  if (!isLoaded) {
-    await fetchLatestChallenge();
-  }
-});
-
-async function fetchLatestChallenge() {
-  try {
-    const url = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${UPLOADS_PLAYLIST_ID}&maxResults=50&key=${YOUTUBE_API_KEY}`;
-    const response = await fetch(url);
-    const data = await response.json();
-
-    if (!data.items || data.items.length === 0) {
-      videoStatus.innerText = 'No videos found';
-      return;
-    }
-
-    const now = new Date();
-
-    const validVideos = data.items
-      .filter(item => {
-        const title = item.snippet.title;
-        const isPrivateOrDeleted = title === 'Private video' || title === 'Deleted video' || !item.snippet.resourceId?.videoId;
-        const isScheduled = new Date(item.snippet.publishedAt) > now;
-
-        return !isPrivateOrDeleted && !isScheduled;
-      })
-      .sort((a, b) => new Date(b.snippet.publishedAt) - new Date(a.snippet.publishedAt));
-
-    if (validVideos.length === 0) {
-      videoStatus.innerText = 'No videos available';
-      return;
-    }
-
-    const mostRecentVideo = validVideos[0];
-    const videoId = mostRecentVideo.snippet.resourceId.videoId;
-
-    dailyIframe.src = `https://www.youtube-nocookie.com/embed/${videoId}`;
-    videoStatus.innerText = '';
-    isLoaded = true;
-    
-
-  } catch (error) {
-    console.error('Errore durante il recupero del video:', error);
-    videoStatus.innerText = 'Error loading video';
-  }
-}
-
-if (closeDailyBtn) {
-  closeDailyBtn.addEventListener('click', () => {
-    dailyFrameContainer.classList.add('hidden');
-    dailyIframe.src = 'about:blank'; 
-    videoStatus.innerText = 'Loading video...';
-  });
-}        
-
 initMultiplayer(uiElements);
 
 let isGameRunning = false;
@@ -1181,6 +1135,27 @@ function updateGameLogic() {
     highScore = Math.max(score, currentLocal, highScore);
     localStorage.setItem(localKey, highScore);
 
+    const FIRST_GAME_FULL_SKIN = {
+        id: 'starter_full_skin',
+        name: 'Starter Skin',
+        src: 'assets/starterSkin.webp',
+        tier: 'Special',
+        color: '#0ea5e9'
+    };
+    
+    addCumulativeSkinScore(score);
+    const cumulativeTotal = getCumulativeSkinScore();
+    const claimCheck = canClaimComboTarget(cumulativeTotal, highScore, 'attached');
+    
+    if (!hasPlayedBefore) {
+        const grantedSkin = unlockFullSkin(FIRST_GAME_FULL_SKIN);
+        equippedSkin = { fullSkinId: grantedSkin.id, ...grantedSkin };
+        saveEquippedSkin(equippedSkin);
+        showFirstGameSkinCongratulationPopup(grantedSkin);
+    } else if (claimCheck.canClaim && claimCheck.target) {
+        showFirstGameSkinCongratulationPopup(claimCheck.target);
+    }
+
     finalScoreText.innerText = `${score}`;
     if (hasPlayedBefore && isNewBest) {
         scoreLabel.innerHTML = `Your <span style="background: linear-gradient(180deg, #ff5500 25%, #ff7500 50%, #ff5500 75%); background-clip: text; -webkit-background-clip: text; color: transparent; font-size: 28px; letter-spacing: 0; font-family: 'Fredoka', sans-serif; font-weight: 640;">Best</span> Score`;
@@ -1272,10 +1247,15 @@ function draw() {
     }
 
     let currentCatImg = images.catFlying;
+    let currentPose = 'flying';
     if (playerState === 'ATTACHED') {
         currentCatImg = attachedRope?.isSlippery ? images.slippingCatAttached : images.catAttached;
+        currentPose = attachedRope?.isSlippery ? 'slipping' : 'attached';
     } else {
-        if (isCatFalling) currentCatImg = images.catFalling;
+        if (isCatFalling) {
+            currentCatImg = images.catFalling;
+            currentPose = 'falling';
+        }
     }
 
     ctx.save();
@@ -1288,18 +1268,23 @@ function draw() {
         ctx.rotate(flightAngle);
     }
 
-    if (currentCatImg.complete && currentCatImg.naturalHeight !== 0) {
-        ctx.drawImage(currentCatImg, -playerWidth / 2, -playerHeight / 2, playerWidth, playerHeight);
-    } else {
-        ctx.fillStyle = playerState === 'ATTACHED' ? '#f39c12' : '#e67e22';
-        ctx.beginPath();
-        ctx.arc(0, 0, playerWidth / 2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(12, -8, 6, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#000000';
-        ctx.beginPath(); ctx.arc(14, -8, 3, 0, Math.PI * 2); ctx.fill();
-    }
+    const defaultPose = currentPose === 'flying' || currentPose === 'falling';
+        if (defaultPose || isDefaultSkin(equippedSkin)) {
+            if (currentCatImg.complete && currentCatImg.naturalHeight !== 0) {
+                ctx.drawImage(currentCatImg, -playerWidth / 2, -playerHeight / 2, playerWidth, playerHeight);
+            } else {
+                ctx.fillStyle = playerState === 'ATTACHED' ? '#f39c12' : '#e67e22';
+                ctx.beginPath();
+                ctx.arc(0, 0, playerWidth / 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath(); ctx.arc(12, -8, 6, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#000000';
+                ctx.beginPath(); ctx.arc(14, -8, 3, 0, Math.PI * 2); ctx.fill();
+            }
+        } else {
+            drawComposedCat(ctx, playerWidth, playerHeight, equippedSkin, currentPose, currentCatImg);
+        }
 
     ctx.restore(); 
     ctx.restore(); 
@@ -1343,6 +1328,19 @@ function handleActionInput(e) {
             return;
         }
     }
+
+    if (document.getElementById('firstGameSkinPopup')) {
+    return;
+}
+
+const skinCongratPopup = document.getElementById('firstGameSkinPopup');
+if (skinCongratPopup) {
+    return;
+}
+
+if (skinsPopup && !skinsPopup.classList.contains('hidden')) {
+    return;
+}
 
     if (showTutorialPanel) {
         closeTutorialAndResume();
@@ -1629,3 +1627,405 @@ document.addEventListener("DOMContentLoaded", () => {
 window.addEventListener('click', () => {
     settingsPanel.classList.add('hidden');
 });
+
+const openSkinsBtn = document.getElementById('openSkinsBtn');
+const skinsPopup = document.getElementById('skinsPopup');
+const closeSkinsBtn = document.getElementById('closeSkinsBtn');
+const skinsListContainer = document.getElementById('skinsListContainer');
+
+const blockPopupBg = (e) => {
+    e.stopPropagation();
+};
+
+skinsPopup?.addEventListener('click', blockPopupBg);
+skinsPopup?.addEventListener('touchstart', blockPopupBg, { passive: false });
+skinsPopup?.addEventListener('pointerdown', blockPopupBg);
+
+function createComboPreview(skinIds, size = 110, defaultImgSrc = 'assets/catPreview.webp') {
+    const previewCanvas = document.createElement('canvas');
+    previewCanvas.width = size;
+    previewCanvas.height = size;
+    previewCanvas.style.width = `${size}px`;
+    previewCanvas.style.height = `${size}px`;
+    previewCanvas.style.flexShrink = '0';
+    previewCanvas.style.borderRadius = '10px';
+    previewCanvas.style.background = 'rgba(3, 146, 241, 0.1)';
+    renderComboPreviewCanvas(previewCanvas, skinIds, 'attached', defaultImgSrc);
+    return previewCanvas;
+}
+
+function createRarityBadge(rarityInfo) {
+    const badge = document.createElement('span');
+    badge.textContent = rarityInfo.tier;
+    badge.style.font = '600 14px Fredoka';
+    badge.style.padding = '2px 8px';
+    badge.style.borderRadius = '999px';
+    badge.style.color = '#ffffff';
+    badge.style.backgroundColor = rarityInfo.color;
+    badge.style.flexShrink = '0';
+    return badge;
+}
+
+function renderSkinsPopup() {
+    const partsByPose = getSkinParts();
+    const flyingParts = partsByPose.attached || { head: [], body: [], tail: [] };
+    const unlockedComboKeys = new Set(getUnlockedCombos());
+    const current = getEquippedSkin();
+    const cumulativeTotal = getCumulativeSkinScore();
+    const claimState = canClaimComboTarget(cumulativeTotal, highScore, 'attached');
+    const unlockedFullSkins = getUnlockedFullSkins();
+
+    skinsListContainer.innerHTML = '';
+    skinsListContainer.style.display = 'flex';
+    skinsListContainer.style.flexDirection = 'column';
+    skinsListContainer.style.gap = '10px';
+    skinsListContainer.style.overflow = 'hidden';
+
+    const activeTarget = getOrCreateComboTarget('attached', highScore);
+    const targetRow = document.createElement('div');
+    targetRow.style.display = 'flex';
+    targetRow.style.alignItems = 'center';
+    targetRow.style.gap = '10px';
+    targetRow.style.margin = '0 0 12px';
+    targetRow.style.flexShrink = '0';
+
+    const targetTextWrap = document.createElement('div');
+    targetTextWrap.style.display = 'flex';
+    targetTextWrap.style.flexDirection = 'column';
+    targetTextWrap.style.gap = '4px';
+
+    const targetInfo = document.createElement('p');
+    targetInfo.style.margin = '0';
+    targetInfo.style.fontWeight = '600';
+
+    if (activeTarget) {
+        const targetRarity = getComboRarityInfo(activeTarget.skin, 'attached');
+        const headName = getPartById('head', activeTarget.skin.head, 'attached')?.name || activeTarget.names.head;
+        const bodyName = getPartById('body', activeTarget.skin.body, 'attached')?.name || activeTarget.names.body;
+        const tailName = getPartById('tail', activeTarget.skin.tail, 'attached')?.name || activeTarget.names.tail;
+
+        targetRow.appendChild(createComboPreview(activeTarget.skin, 64));
+        targetInfo.textContent =
+            `Next Skin: ${headName} + ${bodyName} + ${tailName}`;
+        targetInfo.style.font = '600 18px Fredoka';
+        targetTextWrap.appendChild(targetInfo);
+        targetTextWrap.appendChild(createRarityBadge(targetRarity));
+
+        const unlockBtn = document.createElement('button');
+        unlockBtn.type = 'button';
+        unlockBtn.id = 'unlockComboBtn';
+
+        unlockBtn.textContent = claimState.canClaim
+            ?  'Claim'
+            : `Unlock (${claimState.bestAvailableScore}/${claimState.target.requiredScore})` ;
+        unlockBtn.style.font = '600 20px Fredoka';
+        unlockBtn.disabled = !claimState.canClaim;
+        unlockBtn.style.opacity = claimState.canClaim ? '1' : '0.5';
+        unlockBtn.style.cursor = claimState.canClaim ? 'pointer' : 'not-allowed';
+
+       unlockBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const currentCumulative = getCumulativeSkinScore();
+    const result = claimComboTarget(currentCumulative, highScore, 'attached');
+    if (result.unlocked) {
+        renderSkinsPopup();
+    }
+
+    logEvent('skin', { status: 'claimed' });
+});
+
+        targetTextWrap.appendChild(unlockBtn);
+    } else {
+        targetInfo.textContent = 'No more skins to unlock!';
+        targetTextWrap.appendChild(targetInfo);
+    }
+    targetRow.appendChild(targetTextWrap);
+    skinsListContainer.appendChild(targetRow);
+
+    const unlockedTitle = document.createElement('h4');
+    unlockedTitle.textContent = `Skins (${unlockedComboKeys.size + unlockedFullSkins.length + 1} / 218)`;
+    unlockedTitle.style.font = '600 18px Fredoka';
+    unlockedTitle.style.margin = '10px 0 6px';
+    unlockedTitle.style.flexShrink = '0';
+    skinsListContainer.appendChild(unlockedTitle);
+
+    const grid = document.createElement('div');
+    grid.style.display = 'grid';
+    grid.style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
+    grid.style.gap = '8px';
+    grid.style.overflowY = 'auto';
+    grid.style.maxHeight = '260px';
+    grid.style.paddingRight = '4px';
+
+    const isDefaultEquipped = isDefaultSkin(current);
+    const defaultBtn = document.createElement('button');
+    defaultBtn.type = 'button';
+    defaultBtn.style.display = 'flex';
+    defaultBtn.style.flexDirection = 'column';
+    defaultBtn.style.alignItems = 'center';
+    defaultBtn.style.justifyContent = 'flex-start';
+    defaultBtn.style.gap = '6px';
+    defaultBtn.style.padding = '8px';
+    defaultBtn.style.textAlign = 'center';
+    defaultBtn.style.fontWeight = isDefaultEquipped ? '700' : '400';
+    defaultBtn.style.boxShadow = 'none';
+
+    const defaultBadge = document.createElement('span');
+    defaultBadge.textContent = 'Default';
+    defaultBadge.style.font = '600 14px Fredoka';
+    defaultBadge.style.padding = '2px 8px';
+    defaultBadge.style.borderRadius = '999px';
+    defaultBadge.style.color = '#ffffff';
+    defaultBadge.style.backgroundColor = '#64748b';
+    defaultBadge.style.flexShrink = '0';
+
+    const defaultEquippedLabel = document.createElement('span');
+    defaultEquippedLabel.textContent = 'Equipped';
+    defaultEquippedLabel.style.font = '600 14px Fredoka';
+    defaultEquippedLabel.style.minHeight = '16px';
+    defaultEquippedLabel.style.lineHeight = '16px';
+    defaultEquippedLabel.style.visibility = isDefaultEquipped ? 'visible' : 'hidden';
+
+    defaultBtn.appendChild(defaultBadge);
+    defaultBtn.appendChild(createComboPreview(DEFAULT_SKIN, 96));
+    defaultBtn.appendChild(defaultEquippedLabel);
+
+    defaultBtn.addEventListener('click', () => {
+        equippedSkin = resetToDefaultSkin();
+        renderSkinsPopup();
+    });
+
+    grid.appendChild(defaultBtn);
+
+    const heads = flyingParts.head || [];
+    const bodies = flyingParts.body || [];
+    const tails = flyingParts.tail || [];
+
+    for (const h of heads) {
+        for (const b of bodies) {
+            for (const t of tails) {
+                const key = `${h.id}|${b.id}|${t.id}`;
+                if (!unlockedComboKeys.has(key)) continue;
+
+                const skinCombo = { head: h.id, body: b.id, tail: t.id };
+                const rarityInfo = getComboRarityInfo(skinCombo, 'attached');
+                const isEquipped =
+                    !isDefaultSkin(current) &&
+                    current.head === h.id &&
+                    current.body === b.id &&
+                    current.tail === t.id;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.style.display = 'flex';
+                btn.style.flexDirection = 'column';
+                btn.style.alignItems = 'center';
+                btn.style.justifyContent = 'flex-start';
+                btn.style.gap = '6px';
+                btn.style.padding = '8px';
+                btn.style.textAlign = 'center';
+                btn.style.fontWeight = isEquipped ? '700' : '400';
+                btn.style.boxShadow = 'none';
+
+                btn.appendChild(createRarityBadge(rarityInfo));
+                btn.appendChild(createComboPreview(skinCombo, 96));
+
+                const equippedLabel = document.createElement('span');
+                equippedLabel.textContent = 'Equipped';
+                equippedLabel.style.font = '600 14px Fredoka';
+                equippedLabel.style.minHeight = '16px';
+                equippedLabel.style.lineHeight = '16px';
+                equippedLabel.style.visibility = isEquipped ? 'visible' : 'hidden';
+                btn.appendChild(equippedLabel);
+
+                btn.addEventListener('click', () => {
+                    equippedSkin = skinCombo;
+                    saveEquippedSkin(equippedSkin);
+                    renderSkinsPopup();
+                });
+
+                grid.appendChild(btn);
+
+            }
+        }
+    }
+
+    for (const fullSkin of unlockedFullSkins) {
+    const isEquipped = current?.id === fullSkin.id || current?.fullSkinId === fullSkin.id;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.style.display = 'flex';
+    btn.style.flexDirection = 'column';
+    btn.style.alignItems = 'center';
+    btn.style.justifyContent = 'flex-start';
+    btn.style.gap = '6px';
+    btn.style.padding = '8px';
+    btn.style.textAlign = 'center';
+    btn.style.fontWeight = isEquipped ? '700' : '400';
+    btn.style.boxShadow = 'none';
+
+    btn.appendChild(createRarityBadge({
+        tier: fullSkin.tier || 'Special',
+        color: fullSkin.color || '#0ea5e9'
+    }));
+    btn.appendChild(createComboPreview(fullSkin, 96));
+
+    const equippedLabel = document.createElement('span');
+    equippedLabel.textContent = 'Equipped';
+    equippedLabel.style.font = '600 14px Fredoka';
+    equippedLabel.style.minHeight = '16px';
+    equippedLabel.style.lineHeight = '16px';
+    equippedLabel.style.visibility = isEquipped ? 'visible' : 'hidden';
+    btn.appendChild(equippedLabel);
+
+    btn.addEventListener('click', () => {
+        equippedSkin = { fullSkinId: fullSkin.id, ...fullSkin };
+        saveEquippedSkin(equippedSkin);
+        renderSkinsPopup();
+    });
+
+    grid.appendChild(btn);
+}
+
+    skinsListContainer.appendChild(grid);
+}
+
+openSkinsBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    renderSkinsPopup();
+    skinsPopup.classList.remove('hidden');
+    skinsPopup.style.display = 'flex';
+});
+
+closeSkinsBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    skinsPopup.classList.add('hidden');
+    skinsPopup.style.display = 'none';
+});
+
+function showFirstGameSkinCongratulationPopup(comboItem = null) {
+    const existing = document.getElementById('firstGameSkinPopup');
+    if (existing) existing.remove();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'firstGameSkinPopup';
+    overlay.style.position = 'fixed';
+    overlay.style.inset = '0';
+    overlay.style.background = 'rgba(0, 0, 0, 0.55)';
+    overlay.style.display = 'flex';
+    overlay.style.alignItems = 'center';
+    overlay.style.justifyContent = 'center';
+    overlay.style.zIndex = '100001';
+    overlay.style.padding = '16px';
+
+    overlay.addEventListener('click', (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+});
+
+    const card = document.createElement('div');
+    card.style.background = '#ffffff';
+    card.style.color = '#1e293b';
+    card.style.borderRadius = '16px';
+    card.style.padding = '20px';
+    card.style.maxWidth = '340px';
+    card.style.width = '100%';
+    card.style.textAlign = 'center';
+    card.style.display = 'flex';
+    card.style.flexDirection = 'column';
+    card.style.alignItems = 'center';
+    card.style.gap = '12px';
+
+    const title = document.createElement('h2');
+    title.textContent = 'Well Done! You unlocked a new skin!';
+    title.style.font = '600 24px Fredoka';
+    title.style.margin = '0';
+
+    card.appendChild(title);
+
+    const stopBgEvents = (e) => {
+    e.stopPropagation();
+};
+
+overlay.addEventListener('touchstart', stopBgEvents, { passive: false });
+overlay.addEventListener('pointerdown', stopBgEvents);
+card.addEventListener('click', stopBgEvents);
+card.addEventListener('touchstart', stopBgEvents, { passive: false });
+card.addEventListener('pointerdown', stopBgEvents);
+
+    if (comboItem && comboItem.skin) {
+        const skinCard = document.createElement('div');
+        skinCard.style.width = '100%';
+        skinCard.style.padding = '12px';
+        skinCard.style.borderRadius = '12px';
+        skinCard.style.background = 'rgba(3, 146, 241, 0.08)';
+        skinCard.style.display = 'flex';
+        skinCard.style.flexDirection = 'column';
+        skinCard.style.alignItems = 'center';
+        skinCard.style.gap = '8px';
+
+        const rarityInfo = getComboRarityInfo(comboItem.skin, 'attached');
+        const headName = getPartById('head', comboItem.skin.head, 'attached')?.name || comboItem.names?.head || comboItem.skin.head;
+        const bodyName = getPartById('body', comboItem.skin.body, 'attached')?.name || comboItem.names?.body || comboItem.skin.body;
+        const tailName = getPartById('tail', comboItem.skin.tail, 'attached')?.name || comboItem.names?.tail || comboItem.skin.tail;
+
+        const comboName = document.createElement('p');
+        comboName.textContent = `${headName} + ${bodyName} + ${tailName}`;
+        comboName.style.margin = '0';
+        comboName.style.font = '600 16px Fredoka';
+
+        skinCard.appendChild(createRarityBadge(rarityInfo));
+        skinCard.appendChild(createComboPreview(comboItem.skin, 96));
+        skinCard.appendChild(comboName);
+
+        card.appendChild(skinCard);
+    } else if (comboItem && comboItem.src) {
+    const skinCard = document.createElement('div');
+    skinCard.style.width = '100%';
+    skinCard.style.padding = '12px';
+    skinCard.style.borderRadius = '12px';
+    skinCard.style.background = 'rgba(3, 146, 241, 0.08)';
+    skinCard.style.display = 'flex';
+    skinCard.style.flexDirection = 'column';
+    skinCard.style.alignItems = 'center';
+    skinCard.style.gap = '8px';
+
+    const rarityInfo = {
+        tier: comboItem.tier || 'Special',
+        color: comboItem.color || '#0ea5e9'
+    };
+
+    const comboName = document.createElement('p');
+    comboName.textContent = comboItem.name || comboItem.id;
+    comboName.style.margin = '0';
+    comboName.style.font = '600 16px Fredoka';
+
+    skinCard.appendChild(createRarityBadge(rarityInfo));
+    skinCard.appendChild(createComboPreview(comboItem, 96));
+    skinCard.appendChild(comboName);
+
+    card.appendChild(skinCard);
+}
+
+    const goToSkinsBtn = document.createElement('button');
+    goToSkinsBtn.type = 'button';
+    goToSkinsBtn.textContent = 'Go to Skins';
+    goToSkinsBtn.style.padding = '10px 14px';
+    goToSkinsBtn.style.borderRadius = '10px';
+    goToSkinsBtn.style.cursor = 'pointer';
+    goToSkinsBtn.style.font = '600 20px Fredoka';
+
+    goToSkinsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        overlay.remove();
+        renderSkinsPopup();
+        skinsPopup.classList.remove('hidden');
+        skinsPopup.style.display = 'flex';
+    });
+
+    card.appendChild(goToSkinsBtn);
+    overlay.appendChild(card);
+
+    document.body.appendChild(overlay);
+}
