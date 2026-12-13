@@ -1018,6 +1018,40 @@ function checkRopeCollision() {
     return false;
 }
 
+let fallingSoundPlayed = false;
+
+function playSoundSegment(sound, startSec = 0, endSec = null, rate = 1) {
+    const audioEl = sound?.audio || sound;
+    if (!audioEl || typeof audioEl.play !== 'function') return;
+
+    audioEl.pause();
+    if (typeof audioEl.playbackRate === 'number') {
+        audioEl.playbackRate = rate;
+    }
+
+    const applyStartTime = () => {
+        audioEl.currentTime = startSec;
+        audioEl.play().catch(() => {});
+    };
+
+    if (audioEl.readyState >= 1) {
+        applyStartTime();
+    } else {
+        audioEl.addEventListener('loadedmetadata', applyStartTime, { once: true });
+    }
+
+    if (endSec !== null) {
+        const onTimeUpdate = () => {
+            if (audioEl.currentTime >= endSec) {
+                audioEl.pause();
+                audioEl.currentTime = startSec;
+                audioEl.removeEventListener('timeupdate', onTimeUpdate);
+            }
+        };
+        audioEl.addEventListener('timeupdate', onTimeUpdate);
+    }
+}
+
 function updateGameLogic() {
     if (gameState !== 'PLAYING') return;
 
@@ -1114,18 +1148,24 @@ function updateGameLogic() {
 
     generateRopes();
 
+    if (playerState !== 'ATTACHED' && !fallingSoundPlayed && playerY > h/2 + playerHeight) {
+    playSoundSegment(sounds.falling, 0.35, 0.87, 1.15);
+    fallingSoundPlayed = true;
+}
+
     if (playerY > h + playerHeight + 100) {
         
         if (gameState === 'GAME_OVER') return;
 
         gameState = 'GAME_OVER'; 
 
+        fallingSoundPlayed = false;
+
         logEvent('level_end', {
         level_name: currentRoomId ? 'Multiplayer_Mode' : 'Singleplayer_Mode',
         score: score
     });
 
-    playSound(sounds.falling);
     stopAndReleaseMusic();
 
     const localKey = auth.currentUser ? `highScore2_${auth.currentUser.uid}` : 'highScore2_guest';
@@ -1719,9 +1759,11 @@ function renderSkinsPopup() {
             ?  'Claim'
             : `Unlock (${claimState.bestAvailableScore}/${claimState.target.requiredScore})` ;
         unlockBtn.style.font = '600 20px Fredoka';
+        unlockBtn.style.boxShadow = 'none';
         unlockBtn.disabled = !claimState.canClaim;
         unlockBtn.style.opacity = claimState.canClaim ? '1' : '0.5';
         unlockBtn.style.cursor = claimState.canClaim ? 'pointer' : 'not-allowed';
+        unlockBtn.style.backgroundColor = claimState.canClaim ? '#2ecc71' : '';
 
        unlockBtn.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -1937,10 +1979,10 @@ function showFirstGameSkinCongratulationPopup(comboItem = null) {
     card.style.alignItems = 'center';
     card.style.gap = '12px';
 
-    const title = document.createElement('h2');
+    const title = document.createElement('h3');
     title.textContent = 'Well Done! You unlocked a new skin!';
-    title.style.font = '600 24px Fredoka';
-    title.style.margin = '0';
+    title.style.font = '600 20px Fredoka';
+    title.style.margin = '0 12px';
 
     card.appendChild(title);
 
